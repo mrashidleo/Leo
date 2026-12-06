@@ -1,0 +1,115 @@
+{% comment %}
+  Free-shipping progress bar in the announcement bar.
+  Where it goes: sections/announcement-bar.liquid (or header.liquid,
+  inside the announcement bar block).
+  What it does: shows how far the cart is from free shipping, with a
+  progress bar, and rotates short promotional messages. All amounts
+  are in cents.
+  Setup: set free_shipping_threshold to your threshold in cents
+  (7500 = $75.00). The threshold must match the one in your shipping
+  settings, or the bar will promise free shipping the store does not give.
+{% endcomment %}
+
+{%- assign free_shipping_threshold = 7500 -%}
+{%- assign cart_total = cart.total_price -%}
+{%- assign remaining = free_shipping_threshold | minus: cart_total -%}
+{%- assign progress = cart_total | times: 100.0 | divided_by: free_shipping_threshold | at_most: 100 | round: 0 -%}
+
+<div class="announcement-shipping" data-shipping-progress>
+  {%- if remaining > 0 -%}
+    <p class="announcement-shipping__text">
+      You're <strong>{{ remaining | money }}</strong> away from free shipping
+    </p>
+  {%- else -%}
+    <p class="announcement-shipping__text">
+      You've unlocked <strong>free shipping</strong>
+    </p>
+  {%- endif -%}
+
+  <div
+    class="announcement-shipping__bar"
+    role="progressbar"
+    aria-valuenow="{{ progress }}"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-label="Progress toward free shipping"
+  >
+    <div class="announcement-shipping__fill" style="width: {{ progress }}%;"></div>
+  </div>
+
+  {%- comment -%}
+    Rotating messages. One shows at a time; JavaScript below cycles
+    them every 4 seconds and pauses on hover so a customer can read.
+  {%- endcomment -%}
+  <p class="announcement-shipping__rotator" data-rotator aria-live="polite">
+    <span data-rotator-message>Free returns within 30 days</span>
+    <span data-rotator-message hidden>New arrivals every week</span>
+    <span data-rotator-message hidden>Secure checkout — Shop Pay, Visa, Mastercard</span>
+  </p>
+</div>
+
+<style>
+  .announcement-shipping__bar {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 4px auto 0;
+    max-width: 220px;
+  }
+  .announcement-shipping__fill {
+    height: 100%;
+    background: #fff;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .announcement-shipping__text,
+  .announcement-shipping__rotator {
+    margin: 0;
+  }
+</style>
+
+<script>
+  // Rotating announcement messages: one visible at a time, 4 seconds
+  // each, paused while the customer hovers over the bar.
+  document.addEventListener('DOMContentLoaded', () => {
+    const rotator = document.querySelector('[data-rotator]');
+    if (!rotator) return;
+    const messages = rotator.querySelectorAll('[data-rotator-message]');
+    if (messages.length < 2) return;
+
+    let current = 0;
+    let paused = false;
+    let timer = null;
+
+    function show(index) {
+      messages.forEach((message, i) => {
+        message.hidden = i !== index;
+      });
+    }
+
+    function start() {
+      stop();
+      timer = setInterval(() => {
+        if (paused) return;
+        current = (current + 1) % messages.length;
+        show(current);
+      }, 4000);
+    }
+
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    rotator.addEventListener('mouseenter', () => {
+      paused = true;
+    });
+    rotator.addEventListener('mouseleave', () => {
+      paused = false;
+    });
+
+    show(0);
+    start();
+  });
+</script>

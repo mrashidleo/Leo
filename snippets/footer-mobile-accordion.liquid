@@ -1,0 +1,84 @@
+{% comment %}
+  Footer link lists as accordions on mobile.
+  Where it goes: sections/footer.liquid — replace the link-list block
+  rendering inside the footer blocks loop.
+  What it does: on mobile each footer link list becomes a <details>
+  accordion (heading as the summary, links inside). On desktop the
+  same markup shows the full lists, exactly as before — no duplicate
+  markup, no JavaScript required for the accordion itself.
+  Why <details>: it is native, keyboard-accessible, and works with
+  JavaScript disabled. The plus icon rotates when the section opens.
+{% endcomment %}
+
+{%- for block in section.blocks -%}
+  {%- case block.type -%}
+    {%- when 'link_list' -%}
+      <div class="footer-block footer-block--menu" {{ block.shopify_attributes }}>
+        <details class="footer-accordion">
+          <summary class="footer-accordion__summary">
+            <span class="footer-accordion__heading">
+              {{- block.settings.heading | default: block.settings.menu.title -}}
+            </span>
+            <span class="footer-accordion__icon" aria-hidden="true">+</span>
+          </summary>
+          <ul class="footer-accordion__list list-unstyled">
+            {%- for link in block.settings.menu.links -%}
+              <li>
+                <a href="{{ link.url }}" class="link link--text list-menu__item list-menu__item--link">
+                  {{ link.title }}
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </details>
+      </div>
+  {%- endcase -%}
+{%- endfor -%}
+
+<style>
+  /* Mobile: accordion behaviour. The summary is the tap target;
+     the list opens and closes natively. */
+  .footer-accordion__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+    padding: 1rem 0;
+  }
+  .footer-accordion__summary::-webkit-details-marker {
+    display: none;
+  }
+  .footer-accordion__icon {
+    transition: transform 0.2s ease;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .footer-accordion[open] .footer-accordion__icon {
+    transform: rotate(45deg);
+  }
+  .footer-accordion__list {
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+  .footer-accordion__list li {
+    padding: 0.4rem 0;
+  }
+
+  /* Desktop (750px and up): no accordion. The heading is plain text
+     and the list is always visible — the same markup, just styled
+     differently. Author styles override the browser's default hiding
+     of closed <details> content, so no JavaScript is needed. */
+  @media screen and (min-width: 750px) {
+    .footer-accordion__summary {
+      cursor: default;
+      padding: 0 0 1rem;
+    }
+    .footer-accordion__icon {
+      display: none;
+    }
+    .footer-accordion > .footer-accordion__list {
+      display: block;
+    }
+  }
+</style>

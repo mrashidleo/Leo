@@ -1,0 +1,146 @@
+{% comment %}
+  Per-product size chart in a <dialog> modal.
+  Where it goes: sections/main-product.liquid, near the variant picker
+  (button) and at the end of the section (the dialog itself).
+  What it does: shows a "Size chart" button only on products that have
+  one, opens the chart in a native <dialog>, traps keyboard focus
+  inside while open, closes on Escape (native), and returns focus to
+  the button that opened it.
+  Setup: create a product metafield — namespace: custom,
+  key: size_chart, type: Rich text. Paste the chart table into it.
+  Alternative: use a "Page" metafield type instead and render
+  product.metafields.custom.size_chart.value.content below.
+{% endcomment %}
+
+{%- if product.metafields.custom.size_chart != blank -%}
+  <button
+    type="button"
+    class="link link--text size-chart-open"
+    data-size-chart-open
+    aria-haspopup="dialog"
+  >
+    Size chart
+  </button>
+
+  <dialog
+    class="size-chart-dialog"
+    data-size-chart-dialog
+    aria-labelledby="size-chart-title"
+  >
+    <div class="size-chart-dialog__inner">
+      <div class="size-chart-dialog__header">
+        <h2 id="size-chart-title">Size chart — {{ product.title }}</h2>
+        <button
+          type="button"
+          class="size-chart-dialog__close"
+          data-size-chart-close
+          aria-label="Close size chart"
+        >
+          &times;
+        </button>
+      </div>
+      <div class="size-chart-dialog__content">
+        {{ product.metafields.custom.size_chart.value }}
+      </div>
+      <p class="size-chart-dialog__hint">
+        Between sizes? Size up for a relaxed fit, down for a snug fit.
+      </p>
+    </div>
+  </dialog>
+
+  <style>
+    .size-chart-dialog {
+      border: none;
+      border-radius: 8px;
+      padding: 0;
+      max-width: min(560px, 90vw);
+      width: 100%;
+    }
+    .size-chart-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.5);
+    }
+    .size-chart-dialog__inner {
+      padding: 2rem;
+    }
+    .size-chart-dialog__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .size-chart-dialog__header h2 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+    .size-chart-dialog__close {
+      background: none;
+      border: none;
+      font-size: 2rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 0.4rem;
+    }
+    .size-chart-dialog__content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    .size-chart-dialog__content th,
+    .size-chart-dialog__content td {
+      border: 1px solid #ddd;
+      padding: 0.6rem;
+      text-align: left;
+    }
+  </style>
+
+  <script>
+    // Accessible dialog: focus the close button on open, trap Tab
+    // inside while open, return focus to the trigger on close.
+    // Escape closes the dialog natively; the 'close' event below
+    // still runs so focus is always returned.
+    document.addEventListener('DOMContentLoaded', () => {
+      const openButton = document.querySelector('[data-size-chart-open]');
+      const dialog = document.querySelector('[data-size-chart-dialog]');
+      const closeButton = document.querySelector('[data-size-chart-close]');
+      if (!openButton || !dialog || !closeButton) return;
+
+      let lastFocused = null;
+
+      openButton.addEventListener('click', () => {
+        lastFocused = document.activeElement;
+        dialog.showModal();
+        closeButton.focus();
+      });
+
+      closeButton.addEventListener('click', () => dialog.close());
+
+      // Clicking the backdrop closes the dialog.
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+
+      // Return focus to the button that opened the dialog.
+      dialog.addEventListener('close', () => {
+        if (lastFocused) lastFocused.focus();
+      });
+
+      // Focus trap: keep Tab inside the dialog while it is open.
+      dialog.addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab') return;
+        const focusable = dialog.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+    });
+  </script>
+{%- endif -%}

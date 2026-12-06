@@ -1,0 +1,76 @@
+{% comment %}
+  Make the whole Dawn collection card image clickable — two options.
+  Where it goes:
+    Option 1 (CSS only): assets/base.css (or component-card.css).
+    Option 2 (Liquid): snippets/card-collection.liquid, around the
+    card image markup.
+  What it does: on a Dawn collection list, only the collection title
+  is a link by default — customers expect the image to be clickable
+  too. Both options fix that. Pick ONE, not both.
+
+  Option 1 — stretch the existing link (recommended).
+    Use when: the card has no other buttons inside it (no quick-add,
+    no wishlist button). The title link is stretched over the whole
+    card with a pseudo-element, so the image, title and card all lead
+    to the same place. No Liquid change, survives theme updates.
+
+  Option 2 — wrap the image in its own link.
+    Use when: the card DOES have other interactive elements (for
+    example a quick-add button on product cards, or a second link
+    inside the card). Stretching one link over everything would sit
+    on top of those buttons and block them; a separate link on the
+    image alone keeps every control clickable.
+{% endcomment %}
+
+{% comment %} ============ OPTION 1 — CSS only ============ {% endcomment %}
+{% comment %}
+  Add to assets/base.css (or component-card.css):
+
+  .card__inner {
+    position: relative;
+  }
+
+  .card__inner .card__information a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  How it works: the title link's ::after covers the card, so a click
+  anywhere on the card follows the link. Keep .card__inner positioned
+  so the overlay stays inside the card.
+
+  Watch out: any button inside the card (quick-add, wishlist) must
+  sit ABOVE the overlay or it becomes unclickable. Give those
+  buttons position: relative and a z-index, for example:
+
+  .card__inner .button {
+    position: relative;
+    z-index: 2;
+  }
+{% endcomment %}
+
+{% comment %} ============ OPTION 2 — wrap the image in a link ============ {% endcomment %}
+{% comment %}
+  In snippets/card-collection.liquid, find the image markup
+  (the <img> or {{ card_collection.featured_image | image_url }} tag)
+  and wrap it like this:
+
+  <a href="{{ card_collection.url }}" class="card-collection__link" aria-label="{{ card_collection.title | escape }}">
+    {{ card_collection.featured_image | image_url: width: 1500 | image_tag: loading: 'lazy', widths: '165, 360, 535, 750, 1070, 1500' }}
+  </a>
+
+  With this CSS in assets/component-card.css:
+
+  .card-collection__link {
+    display: block;
+  }
+
+  How it works: the image gets its own real link, independent of the
+  title link. Other buttons inside the card keep working because no
+  overlay is stretched over them. The aria-label keeps the link
+  meaningful for screen readers instead of announcing a bare image.
+
+  If the theme update overwrites card-collection.liquid, re-apply
+  this wrap — it is a three-line change.
+{% endcomment %}

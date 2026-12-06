@@ -1,0 +1,114 @@
+{% comment %}
+  Size mapping per market — display size vs fulfilment size.
+  Where it goes: sections/main-product.liquid, inside the product form,
+  near the variant picker.
+  What it does: a customer picks their usual size (say UK 8), and the
+  order carries the size the warehouse actually picks (say EU 38) as a
+  line item property. Inventory is never touched — stock stays on the
+  real variant, only the fulfilment label changes.
+  How it decides the market: localization.country.iso_code, the
+  country of the market the customer is shopping in.
+  Setup: edit the mapping table below for your own sizes and markets.
+{% endcomment %}
+
+{%- assign market = localization.country.iso_code -%}
+{%- assign display_size = product.selected_or_first_available_variant.option1 -%}
+{%- assign fulfilment_size = display_size -%}
+
+{%- comment -%}
+  Mapping table. Each market maps the size the customer sees to the
+  size fulfilment needs. Add or remove rows for your own markets and
+  size runs. Sizes not listed fall through unchanged.
+{%- endcomment -%}
+{%- case market -%}
+  {%- when 'US' -%}
+    {%- case display_size -%}
+      {%- when 'UK 6' -%}{%- assign fulfilment_size = 'US 2' -%}
+      {%- when 'UK 8' -%}{%- assign fulfilment_size = 'US 4' -%}
+      {%- when 'UK 10' -%}{%- assign fulfilment_size = 'US 6' -%}
+      {%- when 'UK 12' -%}{%- assign fulfilment_size = 'US 8' -%}
+      {%- when 'UK 14' -%}{%- assign fulfilment_size = 'US 10' -%}
+    {%- endcase -%}
+  {%- when 'DE', 'FR', 'IT', 'ES', 'AT' -%}
+    {%- case display_size -%}
+      {%- when 'UK 6' -%}{%- assign fulfilment_size = 'EU 34' -%}
+      {%- when 'UK 8' -%}{%- assign fulfilment_size = 'EU 36' -%}
+      {%- when 'UK 10' -%}{%- assign fulfilment_size = 'EU 38' -%}
+      {%- when 'UK 12' -%}{%- assign fulfilment_size = 'EU 40' -%}
+      {%- when 'UK 14' -%}{%- assign fulfilment_size = 'EU 42' -%}
+    {%- endcase -%}
+  {%- when 'GB' -%}
+    {%- comment -%} UK is the home market here: display size is already the fulfilment size. {%- endcomment -%}
+  {%- else -%}
+    {%- comment -%} Any other market: no mapping, display size ships as-is. {%- endcomment -%}
+{%- endcase -%}
+
+{%- comment -%}
+  Show the customer what will actually be picked, so there is no
+  surprise when the parcel arrives.
+{%- endcomment -%}
+{%- if fulfilment_size != display_size -%}
+  <p class="size-mapping-note" data-size-mapping-note>
+    Size {{ display_size }} ships as {{ fulfilment_size }} in your region ({{ market }}).
+  </p>
+{%- endif -%}
+
+{%- comment -%}
+  Hidden line item property. The warehouse and the admin see the
+  fulfilment size; the variant (and its stock count) stays exactly
+  as the customer selected it.
+{%- endcomment -%}
+<input
+  type="hidden"
+  name="properties[Fulfilment size]"
+  value="{{ fulfilment_size }}"
+  data-fulfilment-size-input
+>
+<input
+  type="hidden"
+  name="properties[Size shown]"
+  value="{{ display_size }}"
+  data-display-size-input
+>
+
+<script>
+  // Keep the mapping in sync when the customer changes variant.
+  // Liquid renders the per-variant map into this script (same
+  // mapping table as above, rendered a second time for JavaScript),
+  // so no extra request is needed; this script only swaps values.
+  document.addEventListener('DOMContentLoaded', () => {
+    const note = document.querySelector('[data-size-mapping-note]');
+    const fulfilmentInput = document.querySelector('[data-fulfilment-size-input]');
+    const displayInput = document.querySelector('[data-display-size-input]');
+    const variantInput = document.querySelector('input[name="id"]');
+    if (!variantInput) return;
+
+    const market = '{{ market }}';
+    const mapping = {
+      {%- for variant in product.variants -%}
+        {{ variant.id }}: {
+          display: '{{ variant.option1 | escape }}',
+          fulfilment: '{%- assign d = variant.option1 -%}{%- assign f = d -%}{%- case market -%}{%- when 'US' -%}{%- case d -%}{%- when 'UK 6' -%}US 2{%- when 'UK 8' -%}US 4{%- when 'UK 10' -%}US 6{%- when 'UK 12' -%}US 8{%- when 'UK 14' -%}US 10{%- else -%}{{ d }}{%- endcase -%}{%- when 'DE', 'FR', 'IT', 'ES', 'AT' -%}{%- case d -%}{%- when 'UK 6' -%}EU 34{%- when 'UK 8' -%}EU 36{%- when 'UK 10' -%}EU 38{%- when 'UK 12' -%}EU 40{%- when 'UK 14' -%}EU 42{%- else -%}{{ d }}{%- endcase -%}{%- else -%}{{ d }}{%- endcase -%}'
+        }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    };
+
+    function updateMapping(variantId) {
+      const entry = mapping[variantId];
+      if (!entry) return;
+      if (fulfilmentInput) fulfilmentInput.value = entry.fulfilment;
+      if (displayInput) displayInput.value = entry.display;
+      if (note) {
+        if (entry.fulfilment !== entry.display) {
+          note.textContent =
+            'Size ' + entry.display + ' ships as ' + entry.fulfilment + ' in your region (' + market + ').';
+          note.hidden = false;
+        } else {
+          note.hidden = true;
+        }
+      }
+    }
+
+    variantInput.addEventListener('change', () => updateMapping(variantInput.value));
+  });
+</script>

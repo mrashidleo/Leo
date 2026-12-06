@@ -1,0 +1,97 @@
+{% comment %}
+  Pre-order / made-to-order batch ship date — per variant.
+  Where it goes: sections/main-product.liquid, inside the product form,
+  near the Buy buttons.
+  What it does: shows the ship date stored on the variant's
+  custom.ship_date metafield, updates it when the customer changes
+  variant, and sends the date with the order as a hidden line item
+  property so each batch can be filtered in the admin.
+  Setup: create a variant metafield — namespace: custom, key: ship_date,
+  type: Date. Leave it blank on variants that ship normally.
+{% endcomment %}
+
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+
+{%- comment -%}
+  The visible ship date. Rendered for the current variant; JavaScript
+  below swaps it when the variant changes.
+{%- endcomment -%}
+<p class="batch-ship-date" data-batch-ship-date>
+  {%- if current_variant.metafields.custom.ship_date != blank -%}
+    Ships: {{ current_variant.metafields.custom.ship_date | date: '%B %d, %Y' }}
+  {%- endif -%}
+</p>
+
+{%- comment -%}
+  Selling-plan name, when the product is sold on a subscription.
+  Shown next to the date so a customer on a plan sees both.
+{%- endcomment -%}
+{%- if product.selected_selling_plan != blank -%}
+  <p class="batch-selling-plan" data-batch-selling-plan>
+    {{ product.selected_selling_plan.name }}
+  </p>
+{%- endif -%}
+
+{%- comment -%}
+  Hidden line item property. This is what carries the batch date into
+  the order — filter orders in the admin by this property, or build a
+  Klaviyo segment from it when a batch date slips.
+{%- endcomment -%}
+<input
+  type="hidden"
+  name="properties[Batch ship date]"
+  value="{{ current_variant.metafields.custom.ship_date | date: '%Y-%m-%d' }}"
+  data-batch-ship-date-input
+>
+
+<script>
+  // Variant-change listener: keep the visible date, the selling-plan
+  // name and the hidden line item property in sync with the variant
+  // the customer has picked.
+  document.addEventListener('DOMContentLoaded', () => {
+    const shipDateText = document.querySelector('[data-batch-ship-date]');
+    const shipDateInput = document.querySelector('[data-batch-ship-date-input]');
+    const sellingPlanText = document.querySelector('[data-batch-selling-plan]');
+    const variantInput = document.querySelector('input[name="id"]');
+    if (!shipDateText || !variantInput) return;
+
+    // Ship dates and selling-plan names, keyed by variant id.
+    // Rendered once by Liquid so no extra request is needed.
+    const shipDates = {
+      {%- for variant in product.variants -%}
+        {{ variant.id }}: '{{ variant.metafields.custom.ship_date | date: '%Y-%m-%d' }}'{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    };
+    const sellingPlans = {
+      {%- for variant in product.variants -%}
+        {{ variant.id }}: '{{ variant.selling_plan_allocations.first.selling_plan.name | escape }}'{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    };
+
+    function formatDate(isoDate) {
+      return new Date(isoDate + 'T00:00:00').toLocaleDateString(undefined, {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    }
+
+    function updateShipDate(variantId) {
+      const date = shipDates[variantId];
+      if (date) {
+        shipDateText.textContent = 'Ships: ' + formatDate(date);
+        if (shipDateInput) shipDateInput.value = date;
+      } else {
+        shipDateText.textContent = '';
+        if (shipDateInput) shipDateInput.value = '';
+      }
+      if (sellingPlanText) {
+        sellingPlanText.textContent = sellingPlans[variantId] || '';
+      }
+    }
+
+    // Dawn / OS 2.0 themes dispatch a change event on the hidden
+    // variant input when the customer picks an option.
+    variantInput.addEventListener('change', () => updateShipDate(variantInput.value));
+  });
+</script>

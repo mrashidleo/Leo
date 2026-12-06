@@ -1,0 +1,125 @@
+{% comment %}
+  Selling-plan terms by the Buy button (DMCC-ready).
+  Where it goes: sections/main-product.liquid, inside the product
+  form, directly above the Buy buttons.
+  What it does: renders the terms of each selling plan (delivery
+  frequency, renewal, cancellation) from the variant's
+  selling_plan_allocations, filtered to plans with recurring
+  deliveries. Only the terms for the currently selected plan are
+  shown. JavaScript keeps them in sync when the plan changes —
+  including when a third-party subscription widget (Recharge, Skio,
+  Appstle, Loop) changes the hidden selling_plan input client-side
+  without re-rendering the Liquid.
+  Setup: none. Works with any selling plan group already attached
+  to the product.
+{% endcomment %}
+
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+
+{%- comment -%}
+  Terms blocks, one per recurring selling plan on this variant.
+  Each block is hidden unless its plan is the selected one.
+  Terms text is built from the plan's own options (for example
+  "Delivery every: 1 month"), so the wording always matches what
+  the merchant configured — nothing is hardcoded.
+{%- endcomment -%}
+<div class="selling-plan-terms" data-selling-plan-terms>
+  {%- for allocation in current_variant.selling_plan_allocations -%}
+    {%- if allocation.selling_plan.recurring_deliveries -%}
+      {%- assign plan_id = allocation.selling_plan.id -%}
+      <div
+        class="selling-plan-terms__block"
+        data-selling-plan-id="{{ plan_id }}"
+        {% unless product.selected_selling_plan and product.selected_selling_plan.id == plan_id %}hidden{% endunless %}
+      >
+        <p class="selling-plan-terms__title">{{ allocation.selling_plan.name }}</p>
+        <ul class="selling-plan-terms__list">
+          {%- for option in allocation.selling_plan.options -%}
+            <li>{{ option.name }}: {{ option.value }}</li>
+          {%- endfor -%}
+          <li>Renews automatically until cancelled.</li>
+          <li>Manage or cancel anytime from your account.</li>
+        </ul>
+        {%- comment -%}
+          Price shown is the per-delivery price for this plan.
+        {%- endcomment -%}
+        <p class="selling-plan-terms__price">
+          {{ allocation.price | money }} per delivery
+        </p>
+      </div>
+    {%- endif -%}
+  {%- endfor -%}
+</div>
+
+<script>
+  // Keep the terms in sync with the selected selling plan.
+  // Two triggers, because two things can change the plan:
+  //   1. The customer picks a plan in the theme's own radio buttons
+  //      — fires a change event on input[name="selling_plan"].
+  //   2. A subscription widget (Recharge, Skio, Appstle, Loop)
+  //      rewrites the hidden selling_plan input directly — Liquid
+  //      does NOT re-render, so a MutationObserver watches the
+  //      input and updates the terms when its value changes.
+  document.addEventListener('DOMContentLoaded', () => {
+    const termsContainer = document.querySelector('[data-selling-plan-terms]');
+    const planInput = document.querySelector('input[name="selling_plan"]');
+    if (!termsContainer || !planInput) return;
+
+    function showTermsForPlan(planId) {
+      const blocks = termsContainer.querySelectorAll('[data-selling-plan-id]');
+      blocks.forEach((block) => {
+        block.hidden = String(block.dataset.sellingPlanId) !== String(planId);
+      });
+    }
+
+    function currentPlanId() {
+      // The widget or the theme may store the plan id either as the
+      // input value or as a checked radio in the group.
+      const checked = document.querySelector('input[name="selling_plan"]:checked');
+      if (checked) return checked.value;
+      return planInput.value;
+    }
+
+    function syncTerms() {
+      showTermsForPlan(currentPlanId());
+    }
+
+    // 1. Theme radio buttons.
+    document.querySelectorAll('input[name="selling_plan"]').forEach((input) => {
+      input.addEventListener('change', syncTerms);
+    });
+
+    // 2. Subscription widgets changing the hidden input.
+    new MutationObserver(syncTerms).observe(planInput, {
+      attributes: true,
+      attributeFilter: ['value'],
+    });
+    // Some widgets replace the input node instead of editing it.
+    if (planInput.parentNode) {
+      new MutationObserver(syncTerms).observe(planInput.parentNode, {
+        childList: true,
+        subtree: true,
+      });
+    }
+
+    syncTerms();
+  });
+</script>
+
+{% comment %}
+  TEST CHECKLIST — run through this on a duplicate theme before
+  publishing:
+  [ ] Pick each selling plan in the theme's own radio buttons — the
+      terms above the Buy button change to match, no page reload.
+  [ ] Pick a plan through the subscription widget (Recharge / Skio /
+      Appstle / Loop) — terms update the same way.
+  [ ] Change variant after picking a plan — terms follow the new
+      variant's plans, or hide if the variant has no plans.
+  [ ] Prepaid vs subscription: a prepaid plan shows its own terms,
+      not the recurring ones.
+  [ ] One-time purchase selected — all terms blocks are hidden.
+  [ ] Add to cart, then check the cart and checkout — the right
+      selling plan is on the line item.
+  [ ] Screen reader: the terms are announced as plain text next to
+      the Buy button, before the customer commits.
+{% endcomment %}
