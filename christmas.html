@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Christmas Surprise For You 🎄</title>
+<meta name="description" content="A special Merry Christmas wish, made for you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    font-family:'Poppins',sans-serif;
+    background: radial-gradient(ellipse at 50% 120%, #14532d 0%, #0b3d2e 35%, #06281e 65%, #041a14 100%);
+    color:#fff8e7;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100dvh; position:relative;
+  }
+  #snow, #fx { position:fixed; inset:0; pointer-events:none; }
+  #snow { z-index:2; } #fx { z-index:5; }
+  .glow {
+    position:fixed; width:70vmin; height:70vmin; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,205,100,.22), transparent 65%);
+    top:50%; left:50%; transform:translate(-50%,-55%); z-index:1;
+    animation:pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:.6; transform:translate(-50%,-55%) scale(1)} 50%{opacity:1; transform:translate(-50%,-55%) scale(1.12)} }
+  .stage { position:relative; z-index:3; text-align:center; padding:24px; width:min(92vw,640px); }
+  .pre {
+    letter-spacing:.35em; text-transform:uppercase; font-size:12px; font-weight:500;
+    color:#f3d38a; opacity:0; animation:fadeUp 1.2s .3s forwards;
+  }
+  h1 {
+    font-family:'Great Vibes',cursive; font-weight:400;
+    font-size:clamp(52px,13vw,96px); line-height:1.15; margin:10px 0 4px;
+    background:linear-gradient(100deg,#b8860b,#ffe9a8 30%,#fff6d5 50%,#f3d38a 70%,#b8860b);
+    background-size:200% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:shine 5s linear infinite, fadeUp 1.2s .6s both;
+    filter:drop-shadow(0 4px 18px rgba(255,200,80,.25));
+  }
+  @keyframes shine { to { background-position:200% center; } }
+  @keyframes fadeUp { from{opacity:0; transform:translateY(24px)} to{opacity:1; transform:none} }
+  .dear { font-size:clamp(16px,4vw,20px); font-weight:300; color:#ffeec2; opacity:0; animation:fadeUp 1.2s .9s forwards; }
+  .dear b { font-weight:600; color:#ffd97a; }
+
+  /* Gift box */
+  .gift-wrap { margin:34px auto 8px; width:170px; height:190px; position:relative; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .gift { position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:150px; height:120px;
+    background:linear-gradient(160deg,#c0392b,#922b21 60%,#7b241c); border-radius:8px;
+    box-shadow:0 24px 44px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,215,130,.35);
+    animation:bob 2.2s ease-in-out infinite;
+  }
+  .gift::before { content:''; position:absolute; top:0; bottom:0; left:50%; width:26px; transform:translateX(-50%);
+    background:linear-gradient(90deg,#d4af37,#ffe9a8,#d4af37); }
+  .lid { position:absolute; bottom:112px; left:50%; transform:translateX(-50%); width:168px; height:38px; z-index:2;
+    background:linear-gradient(160deg,#e74c3c,#b03a2e); border-radius:8px;
+    box-shadow:0 10px 22px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,215,130,.4);
+    transition:transform 1s cubic-bezier(.2,1.4,.4,1), opacity .8s;
+    animation:bob 2.2s ease-in-out infinite;
+  }
+  .lid::before { content:''; position:absolute; top:0; bottom:0; left:50%; width:26px; transform:translateX(-50%);
+    background:linear-gradient(90deg,#d4af37,#ffe9a8,#d4af37); }
+  .bow { position:absolute; bottom:146px; left:50%; transform:translateX(-50%); font-size:44px; z-index:3;
+    transition:transform 1s cubic-bezier(.2,1.4,.4,1), opacity .8s; animation:bob 2.2s ease-in-out infinite;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+  @keyframes bob { 0%,100%{translate:0 0} 50%{translate:0 -7px} }
+  .tap { margin-top:14px; font-size:14px; letter-spacing:.18em; text-transform:uppercase; color:#f3d38a;
+    animation:blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:.45} 50%{opacity:1} }
+  .opened .lid { transform:translate(-190%,-190px) rotate(-38deg); opacity:0; animation:none; }
+  .opened .bow { transform:translate(120%,-230px) rotate(40deg) scale(1.3); opacity:0; animation:none; }
+  .opened .gift { animation:none; }
+  .opened .tap { display:none; }
+  .burst-star { position:absolute; left:50%; bottom:120px; font-size:26px; pointer-events:none; z-index:4; }
+
+  /* Message card */
+  .card {
+    max-height:0; opacity:0; overflow:hidden; transform:translateY(30px) scale(.96);
+    transition:max-height 1.4s ease, opacity 1.2s ease .25s, transform 1.2s cubic-bezier(.2,1.2,.4,1) .25s;
+    background:linear-gradient(165deg, rgba(255,248,231,.10), rgba(255,248,231,.04));
+    border:1px solid rgba(243,211,138,.45); border-radius:22px;
+    backdrop-filter:blur(8px); box-shadow:0 30px 60px rgba(0,0,0,.45);
+  }
+  .opened-card .card { max-height:560px; opacity:1; transform:none; margin-top:26px; }
+  .card-inner { padding:30px 28px 26px; }
+  .card .orn { color:#f3d38a; letter-spacing:.5em; font-size:13px; }
+  .card p { font-weight:300; font-size:clamp(15px,3.8vw,17.5px); line-height:1.75; color:#fff3d6; margin:14px 0; }
+  .card p b { color:#ffd97a; font-weight:600; }
+  .sign { font-family:'Great Vibes',cursive; font-size:34px; color:#ffe9a8; margin-top:8px; }
+  .role { font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:#d9c48a; margin-top:2px; }
+  .again {
+    margin-top:20px; background:linear-gradient(100deg,#b8860b,#f3d38a,#b8860b); color:#3a2a05;
+    border:none; padding:12px 28px; border-radius:999px; font-family:'Poppins',sans-serif;
+    font-weight:600; font-size:14px; cursor:pointer; box-shadow:0 10px 26px rgba(212,175,55,.35);
+    transition:transform .2s;
+  }
+  .again:hover { transform:translateY(-2px) scale(1.03); }
+  .tree { position:fixed; bottom:-6px; font-size:clamp(64px,14vw,120px); z-index:1; opacity:.9;
+    filter:drop-shadow(0 0 24px rgba(255,205,100,.35)); }
+  .tree.l { left:2vw; } .tree.r { right:2vw; transform:scaleX(-1); }
+  @media (max-width:560px){ .tree{opacity:.45} }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+<div class="tree l">🎄</div><div class="tree r">🎄</div>
+
+<main class="stage" id="stage">
+  <div class="pre">✦ &nbsp;A surprise for you&nbsp; ✦</div>
+  <h1>Merry Christmas</h1>
+  <div class="dear" id="dear">Wishing you a season full of <b>joy &amp; warmth</b></div>
+
+  <div class="gift-wrap" id="giftWrap" role="button" aria-label="Open your Christmas gift" tabindex="0">
+    <div class="bow">🎀</div>
+    <div class="lid"></div>
+    <div class="gift"></div>
+  </div>
+  <div class="tap">✨ Tap the gift to open ✨</div>
+
+  <section class="card" aria-live="polite">
+    <div class="card-inner">
+      <div class="orn">✦ ✦ ✦</div>
+      <p id="msg1">May your Christmas sparkle with <b>happiness</b>, your home fill with <b>laughter</b>, and your heart stay warm all season long. 🎄</p>
+      <p>Thank you for trusting me with your store this year — working with you has truly been a <b>pleasure</b>. May the New Year bring you <b>even more success</b>, growth and beautiful moments with your loved ones. ✨</p>
+      <div class="sign">Muhammad Rashid</div>
+      <div class="role">Shopify Developer</div>
+      <button class="again" id="againBtn">🎆 Celebrate again</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// Personalize with ?to=Name
+const to = new URLSearchParams(location.search).get('to');
+if (to) {
+  document.getElementById('dear').innerHTML = 'Dear <b>' + to.replace(/[<>&"]/g,'') + '</b>, this one is just for you 💛';
+  document.title = 'Merry Christmas, ' + to.replace(/[<>&"]/g,'') + ' 🎄';
+}
+
+// Snowfall
+const snow = document.getElementById('snow'), sctx = snow.getContext('2d');
+let W, H, flakes = [];
+function resize(){ W = snow.width = fx.width = innerWidth; H = snow.height = fx.height = innerHeight; }
+const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
+resize(); addEventListener('resize', resize);
+for (let i=0;i<170;i++) flakes.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+  r:Math.random()*2.6+.8, s:Math.random()*1.1+.35, drift:Math.random()*1.4-.7, ph:Math.random()*6.28});
+(function snowLoop(t){
+  sctx.clearRect(0,0,W,H); sctx.fillStyle='rgba(255,255,255,.9)';
+  for (const f of flakes){
+    f.y += f.s; f.x += f.drift + Math.sin(t/900 + f.ph)*.35;
+    if (f.y > H+6){ f.y = -6; f.x = Math.random()*W; }
+    if (f.x > W+6) f.x = -6; if (f.x < -6) f.x = W+6;
+    sctx.globalAlpha = .35 + (f.r/3.4)*.65;
+    sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 6.29); sctx.fill();
+  }
+  sctx.globalAlpha = 1; requestAnimationFrame(snowLoop);
+})(0);
+
+// Fireworks / confetti burst
+let parts = [];
+const COLORS = ['#ffd97a','#fff3d6','#e74c3c','#2ecc71','#f8a5c2','#f3d38a','#ffffff'];
+function burst(x, y, n){
+  for (let i=0;i<n;i++){
+    const a = Math.random()*6.29, v = Math.random()*7+2.5;
+    parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v-2.2, life:1,
+      decay:Math.random()*.012+.008, r:Math.random()*3.4+1.4,
+      c:COLORS[(Math.random()*COLORS.length)|0], star:Math.random()<.18});
+  }
+}
+(function fxLoop(){
+  fctx.clearRect(0,0,W,H);
+  parts = parts.filter(p => p.life > 0);
+  for (const p of parts){
+    p.x += p.vx; p.y += p.vy; p.vy += .11; p.vx *= .985; p.life -= p.decay;
+    fctx.globalAlpha = Math.max(p.life,0); fctx.fillStyle = p.c;
+    if (p.star){ fctx.font = (p.r*6)+'px serif'; fctx.fillText('✦', p.x, p.y); }
+    else { fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 6.29); fctx.fill(); }
+  }
+  fctx.globalAlpha = 1; requestAnimationFrame(fxLoop);
+})();
+function celebrate(){
+  const cx = W/2;
+  burst(cx, H*.42, 130);
+  setTimeout(()=>burst(W*.22, H*.3, 80), 260);
+  setTimeout(()=>burst(W*.78, H*.3, 80), 480);
+  setTimeout(()=>burst(cx, H*.22, 110), 760);
+  setTimeout(()=>burst(W*.35, H*.5, 60), 1050);
+  setTimeout(()=>burst(W*.65, H*.5, 60), 1250);
+}
+
+// Jingle Bells melody (WebAudio, starts on tap — no file needed)
+let audioCtx = null;
+function jingle(){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const notes = {E:659.25,G:783.99,C:523.25,D:587.33,F:698.46};
+    const seq = [['E',1],['E',1],['E',2],['E',1],['E',1],['E',2],['E',1],['G',1],['C',1.5],['D',.5],['E',4],
+                 ['F',1],['F',1],['F',1.5],['F',.5],['F',1],['E',1],['E',1],['E',.5],['E',.5],['E',1],['D',1],['D',1],['E',1],['D',2],['G',2]];
+    let t = audioCtx.currentTime + .05; const beat = .21;
+    for (const [n,d] of seq){
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = notes[n];
+      const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+      o2.type = 'triangle'; o2.frequency.value = notes[n]*2;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(.16, t+.02);
+      g.gain.exponentialRampToValueAtTime(.001, t + beat*d*.95);
+      g2.gain.setValueAtTime(0, t);
+      g2.gain.linearRampToValueAtTime(.045, t+.02);
+      g2.gain.exponentialRampToValueAtTime(.001, t + beat*d*.95);
+      o.connect(g).connect(audioCtx.destination);
+      o2.connect(g2).connect(audioCtx.destination);
+      o.start(t); o.stop(t + beat*d); o2.start(t); o2.stop(t + beat*d);
+      t += beat*d;
+    }
+  } catch(e) {}
+}
+
+// Open the gift
+const stage = document.getElementById('stage'), wrap = document.getElementById('giftWrap');
+let opened = false;
+function openGift(){
+  if (opened) { celebrate(); return; }
+  opened = true;
+  wrap.classList.add('opened');
+  stage.classList.add('opened-card');
+  const r = wrap.getBoundingClientRect();
+  burst(r.left + r.width/2, r.top + 40, 90);
+  celebrate(); jingle();
+  if (navigator.vibrate) navigator.vibrate([60,40,120]);
+}
+wrap.addEventListener('click', openGift);
+wrap.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); openGift(); } });
+document.getElementById('againBtn').addEventListener('click', () => { celebrate(); jingle(); });
+</script>
+</body>
+</html>
