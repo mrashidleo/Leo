@@ -437,5 +437,39 @@ addEventListener('pointermove',e=>{const dx=e.clientX/innerWidth-.5,dy=e.clientY
   setTimeout(()=>{celebrate();setTimeout(celebrate,1400)},9800);
 })();
 </script>
+
+<script>
+// v7: music as automatic as the browser allows
+(function(){
+  let started=false;
+  function startMusic(){
+    if(started)return;
+    try{
+      audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+      const p=audioCtx.resume();
+      const go=()=>{if(audioCtx.state==='running'&&!started){started=true;jingle();
+        setInterval(()=>{if(musicOn)jingle()},26000);
+        const h=document.getElementById('tapHint');
+        if(h)h.textContent='🎵 Merry Christmas! 🎄'}};
+      if(p&&p.then)p.then(go).catch(()=>{}); else go();
+      setTimeout(go,350);
+    }catch(e){}
+  }
+  // try fully automatic on load (works if browser permits)
+  startMusic();
+  setTimeout(startMusic,1200);setTimeout(startMusic,3000);
+  // otherwise the very first touch / scroll / key / click anywhere starts it
+  ['pointerdown','touchstart','touchend','mousedown','keydown','wheel','scroll'].forEach(ev=>
+    addEventListener(ev,startMusic,{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)startMusic()});
+  // floating music notes once playing
+  setInterval(()=>{if(!started||!musicOn)return;
+    const n=document.createElement('div');n.className='heart';
+    n.textContent=['🎵','🎶','♪'][(Math.random()*3)|0];
+    n.style.left=(6+Math.random()*88)+'vw';n.style.bottom='8vh';
+    n.style.fontSize=(18+Math.random()*16)+'px';n.style.animationDuration='5s';n.style.opacity=.9;
+    document.body.appendChild(n);setTimeout(()=>n.remove(),5200)},1600);
+})();
+</script>
 </body>
 </html>
