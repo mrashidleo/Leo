@@ -450,7 +450,7 @@ addEventListener('pointermove',e=>{const dx=e.clientX/innerWidth-.5,dy=e.clientY
       audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
       const p=audioCtx.resume();
       const go=()=>{if(audioCtx.state==='running'&&!started){started=true;jingle();
-        /* no auto-repeat: prevents overlap */
+        setInterval(()=>{if(musicOn)jingle()},8400); /* loop, guard prevents overlap */
         const h=document.getElementById('tapHint');
         if(h)h.textContent='🎵 Merry Christmas! 🎄'}};
       if(p&&p.then)p.then(go).catch(()=>{}); else go();
