@@ -319,7 +319,9 @@ function celebrate(){const cx=W/2;burst(cx,H*.4,150);
   setTimeout(()=>burst(W*.66,H*.5,70),1240);setTimeout(hearts,500)}
 
 let audioCtx=null,musicOn=true;
-function jingle(){if(!musicOn)return;try{
+let jingleUntil=0;
+function jingle(){if(!musicOn)return;const now=Date.now();
+  if(now<jingleUntil)return;jingleUntil=now+8200;try{
   audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
   if(audioCtx.state==='suspended')audioCtx.resume();
   const notes={E:659.25,G:783.99,C:523.25,D:587.33,F:698.46};
@@ -448,7 +450,7 @@ addEventListener('pointermove',e=>{const dx=e.clientX/innerWidth-.5,dy=e.clientY
       audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
       const p=audioCtx.resume();
       const go=()=>{if(audioCtx.state==='running'&&!started){started=true;jingle();
-        setInterval(()=>{if(musicOn)jingle()},26000);
+        /* no auto-repeat: prevents overlap */
         const h=document.getElementById('tapHint');
         if(h)h.textContent='🎵 Merry Christmas! 🎄'}};
       if(p&&p.then)p.then(go).catch(()=>{}); else go();
